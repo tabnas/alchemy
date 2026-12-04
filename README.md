@@ -1,5 +1,13 @@
 # tabnas-alchemy
 
+<!-- tabnas-badges -->
+[![npm](https://tabnas.github.io/status/badges/alchemy-npm.svg)](https://www.npmjs.com/package/@tabnas/alchemy)
+[![CI](https://github.com/tabnas/alchemy/actions/workflows/ci.yml/badge.svg)](https://github.com/tabnas/alchemy/actions/workflows/ci.yml)
+[![go](https://tabnas.github.io/status/badges/alchemy-go.svg)](https://pkg.go.dev/github.com/tabnas/alchemy/go)
+[![crates.io](https://tabnas.github.io/status/badges/alchemy-crate.svg)](https://crates.io/crates/tabnas-alchemy)
+[![tabnas standard](https://tabnas.github.io/status/badges/alchemy-standard.svg)](https://tabnas.github.io/status/)
+<!-- /tabnas-badges -->
+
 A small, typed, functional streaming language for the
 [tabnas](https://github.com/tabnas/parser) engine, in which both
 **transducers** (what a source contributes to an output model) and
