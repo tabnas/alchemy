@@ -85,8 +85,11 @@ gates against each change.
 
 ## Build and test
 
-Sibling checkouts (`../parser`, `../transduce`, `../render`, `../support`,
-`../debug`, the grammars) are named by path in `rs/Cargo.toml`.
+The Rust crate takes the engine and the JSON grammar, and for the tests
+the fixture runner and the debug plugin, from crates.io, at the versions
+`rs/Cargo.lock` records; the TypeScript and Go ports take theirs from npm
+and the Go module proxy. No checkout beside this one is needed, and none
+is committed.
 
 ```bash
 make build

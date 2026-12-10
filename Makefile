@@ -1,5 +1,7 @@
 # Build and test the Rust crate in rs/. The full gate below also runs the
-# TypeScript and Go structural-conformance suites against sibling checkouts.
+# TypeScript and Go structural-conformance suites, every dependency from
+# npm, the Go module proxy and crates.io, at the versions the manifests and
+# lockfiles name.
 
 .PHONY: all build test clean bench gate embed
 
