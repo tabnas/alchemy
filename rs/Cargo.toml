@@ -31,11 +31,13 @@ language = ["tabnas", "dep:tabnas-json"]
 tabnas = ["dep:tabnas"]
 
 [dependencies]
-# Sibling checkouts, the standard tabnas development model, both for the
-# language alone: the engine the grammar plugin installs into, and the
-# JSON grammar the grammar document is read with.
-tabnas = { package = "tabnas-parser", path = "../../parser/rs", optional = true }
-tabnas-json = { path = "../../json/rs", optional = true }
+# Every dependency names a published crates.io version, never a path to a
+# checkout beside this one: the crate is built and tested against what a
+# consumer gets (admin ADR-34). These two are for the language alone: the
+# engine the grammar plugin installs into, and the JSON grammar the
+# grammar document is read with.
+tabnas = { package = "tabnas-parser", version = "0.12.22", optional = true }
+tabnas-json = { version = "0.5.21", optional = true }
 indexmap = "2"
 serde_json = { version = "1.0", features = ["preserve_order"] }
 
@@ -47,6 +49,6 @@ serde_json = { version = "1.0", features = ["preserve_order"] }
 #
 # The shared fixture loader and runner, so test/spec/*.tsv means the same
 # thing here as in every other grammar repo.
-tabnas-support = { path = "../../support/rs", features = ["serde_json"] }
+tabnas-support = { version = "0.3.9", features = ["serde_json"] }
 # The introspection plugin, for the debug-model test every grammar carries.
-tabnas-debug = { path = "../../debug/rs" }
+tabnas-debug = "0.3.13"

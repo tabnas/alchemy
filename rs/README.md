@@ -55,8 +55,8 @@ the sink a thread of that size, passes its abort flag to
 [`docs/language.md`](../docs/language.md)).
 
 The engine, the JSON grammar, the fixture runner and the debug plugin
-are sibling checkouts named by path in `Cargo.toml`. This crate depends
-on neither transduce nor render: its tests compile programs with inert
+come from crates.io, at the versions `Cargo.lock` records. This crate
+depends on neither transduce nor render: its tests compile programs with inert
 stages, and the tests that run them on the real routers and renderers
 are [tabnas-dmog](https://github.com/tabnas/dmog)'s. From
 this directory:

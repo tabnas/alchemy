@@ -1,8 +1,8 @@
 // Composition test: the alchemy grammar plugin layered with the
 // tabnas-debug introspection plugin, as every grammar in the fleet
-// carries. tabnas-debug is a dev-dependency on the sibling checkout, so
-// the test fails to build when the checkout is missing rather than
-// reporting green having run nothing.
+// carries. tabnas-debug is a dev-dependency from crates.io, so the test
+// fails to build when the crate is missing rather than reporting green
+// having run nothing.
 
 use tabnas::Tabnas;
 use tabnas_debug::{apply, model, DebugOptions};

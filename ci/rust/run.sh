@@ -3,38 +3,16 @@
 # quietly drift apart: .github/workflows/rust.yml runs this file, and so can
 # you. `make test` is the fast inner loop; this is the full gate.
 #
-# The engine and the grammars are PATH DEPENDENCIES on sibling checkouts
-# (rs/Cargo.toml: `tabnas = { package = "tabnas-parser", path = "../../parser/rs" }` and the like).
-# Each is on crates.io, but the committed manifest names them by path
-# alone, so there is no registry version to fall back on.
-# Clone each repository named in SIBLINGS below next to this one before
-# running.
+# Every dependency comes from crates.io, at the version rs/Cargo.lock
+# records: the engine (`tabnas-parser`) and the JSON grammar the grammar
+# document is read with, and for the tests the fixture runner and the
+# debug plugin. No checkout beside this one is read. The crate is built
+# and tested against what a consumer of it gets. transduce and render are
+# not here: the tests that run programs on them are dmog's, which
+# .github/workflows/downstream.yml runs against this checkout.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-
-# Every sibling any crate in the graph takes by path: the engine and the
-# JSON grammar (the grammar document is read with it), the fixture runner,
-# and the debug plugin the debug-model test composes. A dependency's
-# dev-dependencies are not built, so nothing else is needed. transduce and
-# render are not here: the tests that run programs on them are
-# dmog's, which .github/workflows/downstream.yml runs against this
-# checkout.
-SIBLINGS="parser json support debug"
-
-# TypeScript-only additions needed by ci/polyglot/run.sh, which builds them
-# before debug. The hosted workflow clones the union; the Rust gate
-# validates only SIBLINGS above.
-TS_SIBLINGS="bnf abnf railroad"
-
-for SIBLING in $SIBLINGS; do
-  if [[ ! -f "$ROOT/../$SIBLING/rs/Cargo.toml" ]]; then
-    echo "no $SIBLING checkout at $ROOT/../$SIBLING/rs" >&2
-    echo "clone https://github.com/tabnas/$SIBLING as a sibling of $(basename "$ROOT")" >&2
-    exit 1
-  fi
-done
-
 cd "$ROOT/rs"
 
 # Run through the MSRV toolchain when one is available; loud when it is
@@ -58,62 +36,21 @@ elif [[ -n "$MSRV" ]]; then
   echo "         install rustup and toolchain $MSRV to validate the MSRV locally" >&2
 fi
 
-# The lock's entry for THIS crate must match the manifest, before any cargo
-# command gets a chance to fix it up.
-CRATE=$(awk -F'"' '/^name = /{print $2; exit}' Cargo.toml)
-WANT=$(awk -F'"' '/^version = /{print $2; exit}' Cargo.toml)
-HAVE=$(awk -v c="$CRATE" -F'"' '
-  $0 == "name = \"" c "\"" { f = 1; next }
-  f && /^version = / { print $2; exit }
-' Cargo.lock)
-if [[ "$WANT" != "$HAVE" ]]; then
-  echo "Cargo.lock records $CRATE ${HAVE:-<missing>}, but Cargo.toml says $WANT" >&2
-  echo "run a cargo command and commit the updated rs/Cargo.lock" >&2
-  exit 1
-fi
-
-# The whole resolution is compared before and after, exempting only the
-# recorded VERSION of each sibling path crate, which legitimately moves
-# whenever the sibling checkouts do. Every tabnas crate in the graph is a
-# sibling, so the exemption is by name prefix.
-lock_without_sibling_versions() {
-  awk '
-    /^\[\[package\]\]$/            { sib = 0 }
-    /^name = "tabnas-parser"$/            { sib = 1 }
-    /^name = "tabnas-[a-z0-9]+"$/  { sib = 1 }
-    sib && /^version = /           { print "version = \"<sibling>\""; next }
-                                   { print }
-  ' "$1"
-}
-
-LOCK_BEFORE=$(mktemp)
-cp Cargo.lock "$LOCK_BEFORE"
-trap 'if [ -f "$LOCK_BEFORE" ] && ! cmp -s "$LOCK_BEFORE" Cargo.lock; then cp "$LOCK_BEFORE" Cargo.lock; fi; rm -f "$LOCK_BEFORE"' EXIT
-
-# Not `--locked`: the siblings resolve from checkouts of main, and their
-# versions move under this lock. Not `--all` on fmt: that reaches into the
-# sibling checkouts.
+# `--locked` on every command that resolves. The committed rs/Cargo.lock is
+# the resolution this gate tests, and cargo refuses to run where it would
+# have to change it: a version bump, or a dependency added, removed or
+# moved, without its lock fails here rather than passing on a lock the
+# runner rewrote. Moving a dependency to a newer release is a commit of
+# rs/Cargo.toml and rs/Cargo.lock together, never a side effect of a run.
 echo "gate: fmt"
 "${CARGO[@]}" fmt --check
 echo "gate: build"
-"${CARGO[@]}" build --all-targets
+"${CARGO[@]}" build --locked --all-targets
 echo "gate: test"
-"${CARGO[@]}" test --all-targets
+"${CARGO[@]}" test --locked --all-targets
 echo "gate: doc tests"
-"${CARGO[@]}" test --doc
+"${CARGO[@]}" test --locked --doc
 echo "gate: clippy"
-"${CARGO[@]}" clippy --all-targets --all-features -- -D warnings
+"${CARGO[@]}" clippy --locked --all-targets --all-features -- -D warnings
 
-if ! diff -q <(lock_without_sibling_versions "$LOCK_BEFORE") \
-             <(lock_without_sibling_versions Cargo.lock) >/dev/null; then
-  echo "rs/Cargo.lock does not match rs/Cargo.toml -- cargo rewrote it:" >&2
-  diff <(lock_without_sibling_versions "$LOCK_BEFORE") \
-       <(lock_without_sibling_versions Cargo.lock) >&2 || true
-  echo "run a cargo command and commit the updated rs/Cargo.lock" >&2
-  cp "$LOCK_BEFORE" Cargo.lock
-  exit 1
-fi
-if ! cmp -s "$LOCK_BEFORE" Cargo.lock; then
-  cp "$LOCK_BEFORE" Cargo.lock
-fi
 echo "gate: green"
